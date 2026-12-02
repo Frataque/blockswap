@@ -104,19 +104,6 @@ const visibleRoot = (id: string) =>
     (e) => e.dataset.blockswapSlot === id && !e.hidden,
   )?.firstElementChild as HTMLElement | undefined;
 
-/** Fait défiler jusqu'au bloc et le fait clignoter. */
-function reveal(id: string) {
-  const el = visibleRoot(id);
-  el?.scrollIntoView({ behavior: "smooth", block: "center" });
-  el?.animate(
-    [
-      { outline: `3px solid ${ACCENT}`, outlineOffset: "8px" },
-      { outline: "3px solid transparent", outlineOffset: "8px" },
-    ],
-    { duration: 1400 },
-  );
-}
-
 /** Entoure le bloc au survol d'une ligne du menu. */
 function highlight(id: string | null) {
   document.querySelectorAll<HTMLElement>(SLOTS).forEach((el) => {
@@ -128,6 +115,79 @@ function highlight(id: string | null) {
   });
 }
 
+type Target = { el: HTMLElement; slotId: string | null; label: string };
+
+/** Trouve ce qu'on sélectionne sous le curseur : un bloc à versions, sinon l'élément lui-même. */
+function resolveTarget(node: EventTarget | null): Target | null {
+  if (!(node instanceof HTMLElement)) return null;
+  if (node.closest(".bsw-root")) return null;
+  const wrapper = node.closest<HTMLElement>(SLOTS);
+  if (wrapper) {
+    const el = wrapper.firstElementChild as HTMLElement | null;
+    if (el)
+      return {
+        el,
+        slotId: wrapper.dataset.blockswapSlot!,
+        label: wrapper.dataset.blockswapLabel ?? wrapper.dataset.blockswapSlot!,
+      };
+  }
+  if (node === document.body || node === document.documentElement) return null;
+  return { el: node, slotId: null, label: `<${node.tagName.toLowerCase()}>` };
+}
+
+const MEDIA = "iframe,embed,object,video";
+
+/**
+ * Cible sous le curseur. Pendant la sélection, les iframes/vidéos laissent passer la souris
+ * (sinon elles avalent les événements) : on les retrouve alors par leur position, sauf si autre chose les recouvre.
+ */
+function targetAt(e: MouseEvent): Target | null {
+  const hit = e.target;
+  if (hit instanceof HTMLElement && !hit.closest(".bsw-root")) {
+    const media = [...document.querySelectorAll<HTMLElement>(MEDIA)].find(
+      (m) => {
+        const r = m.getBoundingClientRect();
+        return (
+          e.clientX >= r.left &&
+          e.clientX <= r.right &&
+          e.clientY >= r.top &&
+          e.clientY <= r.bottom &&
+          hit.contains(m)
+        );
+      },
+    );
+    if (media) return resolveTarget(media);
+  }
+  return resolveTarget(hit);
+}
+
+/** Chemin CSS court d'un élément (pour le décrire à l'IA). */
+function cssPath(el: Element): string {
+  const parts: string[] = [];
+  for (
+    let cur: Element | null = el;
+    cur && cur !== document.body && parts.length < 4;
+    cur = cur.parentElement
+  ) {
+    let part = cur.tagName.toLowerCase();
+    if (cur.id) {
+      parts.unshift(`${part}#${cur.id}`);
+      break;
+    }
+    const same = cur.parentElement
+      ? [...cur.parentElement.children].filter((c) => c.tagName === cur!.tagName)
+      : [];
+    if (same.length > 1) part += `:nth-of-type(${same.indexOf(cur) + 1})`;
+    parts.unshift(part);
+  }
+  return parts.join(" > ");
+}
+
+const snippet = (el: Element) => {
+  const text = (el.textContent ?? "").replace(/\s+/g, " ").trim();
+  return text.length > 60 ? `${text.slice(0, 60)}…` : text;
+};
+
 export type BlockswapProps = {
   /** Outil actif ? Par défaut : seulement hors production. */
   enabled?: boolean;
@@ -135,7 +195,8 @@ export type BlockswapProps = {
   locale?: Locale;
   /**
    * Boutons « toute la page » : chaque entrée met tous les blocs qui ont cette version
-   * sur cette version. Ex. [{ name: "before", label: "Before" }, { name: "after", label: "After" }].
+   * sur cette version. Par défaut : les versions présentes sur la page, dans l'ordre
+   * où elles apparaissent (v1, v2, v3…). Ex. [{ name: "v1", label: "V1" }, { name: "v2", label: "V2" }].
    */
   presets?: { name: string; label: string }[];
 };
@@ -148,14 +209,19 @@ export type BlockswapProps = {
 export function Blockswap({
   enabled = process.env.NODE_ENV !== "production",
   locale = "en",
-  presets = [
-    { name: "before", label: "Before" },
-    { name: "after", label: "After" },
-  ],
+  presets: presetsProp,
 }: BlockswapProps) {
   const t = TEXTS[locale];
   const [open, setOpen] = useState(false);
   const [slots, setSlots] = useState<Slot[]>([]);
+  const [picking, setPicking] = useState(true);
+  const [hover, setHover] = useState<Target | null>(null);
+  const [selected, setSelected] = useState<
+    { kind: "slot"; id: string } | { kind: "el"; el: HTMLElement } | null
+  >(null);
+  const [focusState, setFocusState] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [, setTick] = useState(0);
   const raw = useSyncExternalStore(
     choicesStore.subscribe,
     choicesStore.read,
@@ -194,8 +260,13 @@ export function Blockswap({
   // Échap ou clic en dehors : ferme le menu
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (selected) setSelected(null);
+      else setOpen(false);
+    };
     const onDown = (e: globalThis.PointerEvent) => {
+      if (picking) return; // en sélection, les clics sur la page choisissent un élément
       if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
     };
     window.addEventListener("keydown", onKey);
@@ -203,6 +274,66 @@ export function Blockswap({
     return () => {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("pointerdown", onDown);
+    };
+  }, [open, picking, selected]);
+
+  // Mode sélection : survol = contour, clic = sélection (les clics ne vont pas à la page)
+  useEffect(() => {
+    if (!open || !picking) {
+      setHover(null);
+      return;
+    }
+    const inRoot = (t: EventTarget | null) =>
+      Boolean(rootRef.current?.contains(t as Node));
+    const onMove = (e: MouseEvent) => {
+      if (inRoot(e.target)) return setHover(null);
+      const t = targetAt(e);
+      setHover((prev) => (prev?.el === t?.el ? prev : t));
+    };
+    const block = (e: Event) => {
+      if (inRoot(e.target)) return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    const onClick = (e: MouseEvent) => {
+      if (inRoot(e.target)) return;
+      block(e);
+      const t = targetAt(e);
+      if (t) setSelected(t.slotId ? { kind: "slot", id: t.slotId } : { kind: "el", el: t.el });
+    };
+    const blocked = ["pointerdown", "pointerup", "mousedown", "mouseup", "auxclick", "dblclick", "contextmenu"];
+    document.addEventListener("mousemove", onMove, true);
+    document.addEventListener("click", onClick, true);
+    blocked.forEach((n) => document.addEventListener(n, block, true));
+    const previous = document.documentElement.style.cursor;
+    document.documentElement.style.cursor = "crosshair";
+    // Une iframe avale les événements souris : on la rend « traversable » pour pouvoir la survoler/sélectionner
+    const frames = document.createElement("style");
+    frames.textContent = `${MEDIA}{pointer-events:none!important}`;
+    document.head.appendChild(frames);
+    return () => {
+      frames.remove();
+      document.removeEventListener("mousemove", onMove, true);
+      document.removeEventListener("click", onClick, true);
+      blocked.forEach((n) => document.removeEventListener(n, block, true));
+      document.documentElement.style.cursor = previous;
+    };
+  }, [open, picking]);
+
+  // Les contours suivent le défilement et le redimensionnement
+  useEffect(() => {
+    if (!open) return;
+    let frame = 0;
+    const onChange = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => setTick((n) => n + 1));
+    };
+    window.addEventListener("scroll", onChange, true);
+    window.addEventListener("resize", onChange);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onChange, true);
+      window.removeEventListener("resize", onChange);
     };
   }, [open]);
 
@@ -262,6 +393,7 @@ export function Blockswap({
       justDragged.current = false;
       return;
     }
+    if (!open) setPicking(true);
     setOpen(!open);
   };
 
@@ -286,16 +418,27 @@ export function Blockswap({
   }, [choices, enabled]);
 
   useEffect(() => {
-    if (!open) highlight(null);
+    if (open) return;
+    highlight(null);
+    setSelected(null);
+    setHover(null);
   }, [open]);
 
   if (!enabled || ui.hidden) return null;
 
+  const presets =
+    presetsProp ??
+    [
+      ...new Map(
+        slots.flatMap((s) => s.options).map((o) => [o.name, o.label] as const),
+      ),
+    ].map(([name, label]) => ({ name, label }));
   const update = (next: Record<string, string>) => choicesStore.write(next);
   const current = (s: Slot) => choices[s.id] ?? s.initial;
   const modified = slots.filter((s) => current(s) !== s.initial).length;
   /** Met tous les blocs de la page sur la version nommée (si elle existe). */
-  const setAll = (name: string) =>
+  const setAll = (name: string) => {
+    setFocusState(name);
     update({
       ...choices,
       ...Object.fromEntries(
@@ -304,6 +447,7 @@ export function Blockswap({
           .map((s) => [s.id, name]),
       ),
     });
+  };
   // Un bouton « toute la page » est actif si tous les blocs concernés affichent cette version
   const allOn = presets.find(({ name }) => {
     const concerned = slots.filter((s) =>
@@ -311,6 +455,62 @@ export function Blockswap({
     );
     return concerned.length > 0 && concerned.every((s) => current(s) === name);
   })?.name;
+  // Version « de référence » : celle du dernier bouton cliqué, sinon celle de toute la page
+  const focus = focusState ?? allOn ?? null;
+  const focusLabel = presets.find((p) => p.name === focus)?.label ?? focus;
+  const onFocus = slots.filter((sl) => current(sl) === focus).length;
+  const withoutFocus = slots.filter(
+    (sl) => !sl.options.some((o) => o.name === focus),
+  ).length;
+
+  const selSlot =
+    selected?.kind === "slot"
+      ? slots.find((sl) => sl.id === selected.id)
+      : undefined;
+  const selEl =
+    selected?.kind === "el" && selected.el.isConnected ? selected.el : null;
+  const selBoxEl = selSlot ? visibleRoot(selSlot.id) : selEl;
+  /** Position d'un contour, ou null si l'élément n'est plus affiché (version masquée…). */
+  const boxStyle = (el: HTMLElement) => {
+    const r = el.getBoundingClientRect();
+    if (!el.isConnected || (r.width === 0 && r.height === 0)) return null;
+    return { top: r.top, left: r.left, width: r.width, height: r.height };
+  };
+  const copyPrompt = (el: HTMLElement) => {
+    const text = [
+      "With blockswap, give this element several versions: keep its current code as v1 and add v2 (and v3 if useful) next to it, following AI-GUIDE.md.",
+      `Element: ${cssPath(el)}`,
+      ...(snippet(el) ? [`Text: “${snippet(el)}”`] : []),
+    ].join("\n");
+    navigator.clipboard
+      ?.writeText(text)
+      .then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1600);
+      })
+      .catch(() => {});
+  };
+  const renderPicker = (sl: Slot) => {
+    const chosen = sl.options.find((o) => o.name === current(sl));
+    return (
+      <>
+        <select
+          aria-label={sl.label}
+          className="bsw-select"
+          value={current(sl)}
+          onChange={(e) => update({ ...choices, [sl.id]: e.target.value })}
+        >
+          {sl.options.map((o) => (
+            <option key={o.name} value={o.name}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+        {chosen?.description && <p className="bsw-desc">{chosen.description}</p>}
+      </>
+    );
+  };
+
 
   return (
     <div
@@ -362,89 +562,94 @@ export function Blockswap({
             <p className="bsw-empty">{t.noneLong}</p>
           ) : (
             <>
-              {presets.length > 0 && (
-                <div className="bsw-all">
-                  <div
-                    role="group"
-                    aria-label={t.wholePage}
-                    className="bsw-seg"
-                    style={{
-                      gridTemplateColumns: `repeat(${presets.length}, minmax(0, 1fr))`,
-                    }}
+              <div className="bsw-all">
+                <p className="bsw-all-title">{t.siteVersion}</p>
+                {presets.length > 0 && (
+                  <select
+                    aria-label={t.siteVersion}
+                    className="bsw-select"
+                    value={allOn ?? ""}
+                    onChange={(e) => setAll(e.target.value)}
                   >
+                    {!allOn && (
+                      <option value="" disabled>
+                        {t.mixed}
+                      </option>
+                    )}
                     {presets.map((p) => (
-                      <button
-                        key={p.name}
-                        type="button"
-                        onClick={() => setAll(p.name)}
-                        aria-pressed={allOn === p.name}
-                        data-on={allOn === p.name}
-                      >
-                        {t.wholePage} : {p.label.toLowerCase()}
-                      </button>
+                      <option key={p.name} value={p.name}>
+                        {p.label}
+                      </option>
                     ))}
-                  </div>
-                </div>
-              )}
+                  </select>
+                )}
+                {focus && (
+                  <p className="bsw-desc">
+                    {t.onVersion(onFocus, slots.length, focusLabel!)}
+                    {withoutFocus > 0 &&
+                      ` · ${t.without(withoutFocus, focusLabel!)}`}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  className="bsw-pick"
+                  data-on={picking}
+                  aria-pressed={picking}
+                  onClick={() => setPicking(!picking)}
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 3v5M12 16v5M3 12h5M16 12h5" />
+                    <circle cx="12" cy="12" r="2" />
+                  </svg>
+                  {picking ? t.picking : t.pick}
+                </button>
+              </div>
 
-              <ul className="bsw-list">
-                {slots.map((s) => {
-                  const chosen = s.options.find((o) => o.name === current(s));
-                  return (
-                    <li
-                      key={s.id}
-                      className="bsw-item"
-                      onMouseEnter={() => highlight(s.id)}
-                      onFocus={() => highlight(s.id)}
+              {(selSlot || selEl) && (
+                <div className="bsw-sel">
+                  <div className="bsw-item-head">
+                    <span className="bsw-sel-kicker">{t.selected}</span>
+                    <button
+                      type="button"
+                      className="bsw-link"
+                      onClick={() => setSelected(null)}
                     >
-                      <div className="bsw-item-head">
-                        <span className="bsw-item-name">
-                          {current(s) !== s.initial && (
-                            <span className="bsw-dot" title={t.differs} />
-                          )}
-                          {s.label}
-                        </span>
+                      {t.deselect}
+                    </button>
+                  </div>
+                  {selSlot ? (
+                    <>
+                      <p className="bsw-sel-name">{selSlot.label}</p>
+                      {renderPicker(selSlot)}
+                    </>
+                  ) : (
+                    selEl && (
+                      <>
+                        <p className="bsw-sel-name">
+                          {`<${selEl.tagName.toLowerCase()}>`}{" "}
+                          <span className="bsw-sel-text">{snippet(selEl)}</span>
+                        </p>
+                        <p className="bsw-desc">{t.noVersions}</p>
                         <button
                           type="button"
-                          className="bsw-link"
-                          onClick={() => reveal(s.id)}
+                          className="bsw-copy"
+                          onClick={() => copyPrompt(selEl)}
                         >
-                          {t.show}
+                          {copied ? t.copied : t.copyPrompt}
                         </button>
-                      </div>
-                      <div
-                        role="radiogroup"
-                        aria-label={s.label}
-                        className="bsw-seg"
-                        style={{
-                          gridTemplateColumns: `repeat(${s.options.length}, minmax(0, 1fr))`,
-                        }}
-                      >
-                        {s.options.map((o) => {
-                          const on = current(s) === o.name;
-                          return (
-                            <label key={o.name} data-on={on}>
-                              <input
-                                type="radio"
-                                name={`blockswap-${s.id}`}
-                                checked={on}
-                                onChange={() =>
-                                  update({ ...choices, [s.id]: o.name })
-                                }
-                                className="bsw-sr"
-                              />
-                              {o.label}
-                            </label>
-                          );
-                        })}
-                      </div>
-                      {chosen?.description && (
-                        <p className="bsw-desc">{chosen.description}</p>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
+                      </>
+                    )
+                  )}
+                </div>
+              )}
 
               <div className="bsw-foot">
                 <span>
@@ -466,6 +671,20 @@ export function Blockswap({
           )}
         </div>
       )}
+      {open &&
+        [
+          hover && hover.el !== selBoxEl
+            ? { kind: "hover", el: hover.el, tag: hover.label }
+            : null,
+          selBoxEl ? { kind: "selected", el: selBoxEl, tag: "" } : null,
+        ].map((box) => {
+          const style = box && boxStyle(box.el);
+          return box && style ? (
+            <div key={box.kind} className="bsw-box" data-kind={box.kind} style={style}>
+              {box.tag && <span className="bsw-box-tag">{box.tag}</span>}
+            </div>
+          ) : null;
+        })}
       <button
         type="button"
         className="bsw-fab"
@@ -491,10 +710,9 @@ export function Blockswap({
           strokeLinejoin="round"
           aria-hidden="true"
         >
-          <path d="m12 3 9 5-9 5-9-5 9-5Z" />
-          <path d="m3 13 9 5 9-5" />
+          <path className="bsw-layer-top" d="m12 3 9 5-9 5-9-5 9-5Z" />
+          <path className="bsw-layer-bottom" d="m3 13 9 5 9-5" />
         </svg>
-        {slots.length > 0 && <span className="bsw-count">{slots.length}</span>}
         <span
           className="bsw-lock"
           data-locked={ui.locked}

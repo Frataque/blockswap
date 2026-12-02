@@ -1,7 +1,7 @@
-import type { ReactNode } from "react";
+import type { ElementType, ReactNode } from "react";
 
 export type VariantOption = {
-  /** Identifiant de la version (ex. "before", "after"). */
+  /** Identifiant de la version (ex. "v1", "v2", "v3"). */
   name: string;
   /** Nom court affiché dans le sélecteur. */
   label: string;
@@ -23,6 +23,12 @@ export type VariantsProps = {
    * Inactif : seule la version `initial` est rendue, sans enveloppe HTML.
    */
   enabled?: boolean;
+  /**
+   * Balise qui enveloppe chaque version quand l'outil est actif (jamais en production).
+   * Par défaut "div". Mets "span" à l'intérieur d'un <p>, d'un <button>, d'un <a> ou de tout texte en ligne,
+   * pour garder un HTML valide. Elle est affichée en `display: contents` : sans effet sur la mise en page.
+   */
+  as?: ElementType;
 };
 
 /**
@@ -36,12 +42,13 @@ export function Variants({
   initial,
   options,
   enabled = process.env.NODE_ENV !== "production",
+  as: Wrapper = "div",
 }: VariantsProps) {
   if (!enabled) return <>{options.find((o) => o.name === initial)?.node}</>;
   return (
     <>
       {options.map((o) => (
-        <div
+        <Wrapper
           key={o.name}
           style={{ display: o.name === initial ? "contents" : "none" }}
           hidden={o.name !== initial}
@@ -53,7 +60,7 @@ export function Variants({
           data-blockswap-option-description={o.description}
         >
           {o.node}
-        </div>
+        </Wrapper>
       ))}
     </>
   );
