@@ -1,0 +1,52 @@
+{
+  "name": "blockswap",
+  "version": "0.1.0",
+  "description": "Swap any block of your page between versions, live, from a draggable floating button. Dev tool for React/Next.js.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.json",
+    "prepublishOnly": "npm run build"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "keywords": [
+    "react",
+    "nextjs",
+    "devtools",
+    "variants",
+    "ab-testing",
+    "design",
+    "toolbar"
+  ],
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "react": "^19.3.1",
+    "typescript": "^7.0.2"
+  },
+  "author": "Frataque",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Frataque/blockswap.git"
+  },
+  "homepage": "https://github.com/Frataque/blockswap#readme",
+  "bugs": {
+    "url": "https://github.com/Frataque/blockswap/issues"
+  }
+}
