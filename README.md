@@ -66,6 +66,8 @@ To keep the tool on a preview deployment, pass `enabled` yourself, e.g. `enabled
 Let your agent create the versions for you: it keeps the old block as `v1`, adds its work as `v2`, `v3`…, and you flip between them in the browser.
 Give it [`AI-GUIDE.md`](AI-GUIDE.md) (naming rules, steps, what not to touch), or paste the short snippet at the bottom of that file into your `CLAUDE.md` / `AGENTS.md`.
 
+Or let the CLI do it: `npx blockswap init` adds those rules to the `CLAUDE.md` or `AGENTS.md` of your project (it keeps what is already there, and does nothing if the rules are in). `npx blockswap init --dry-run` shows what it would write, and `npx blockswap guide` prints the guide.
+
 ## How it works
 
 `<Variants>` renders every version inside a wrapper tagged with `data-blockswap-*` attributes (`display: contents`, so it doesn't affect layout), and shows only one.
