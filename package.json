@@ -56,6 +56,6 @@
     "url": "https://github.com/Frataque/blockswap/issues"
   },
   "bin": {
-    "blockswap": "./bin/blockswap.js"
+    "blockswap": "bin/blockswap.js"
   }
 }
