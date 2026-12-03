@@ -186,47 +186,6 @@
   });
 
   /* ------------------------------------------------------------------ */
-  /* 5. Problem section scroll-driven story (Diff -> Swatch Flip)       */
-  /* ------------------------------------------------------------------ */
-  const story = document.querySelector("[data-story]");
-  const diffLines = document.querySelector("[data-diff]");
-
-  if (story) {
-    story.dataset.phase = "diff";
-    let rafId = 0;
-
-    const updateStory = () => {
-      rafId = 0;
-      if (reducedMotion.matches || window.innerWidth < 920) {
-        story.dataset.phase = "diff";
-        diffLines?.style.setProperty("--diff-y", "0px");
-        return;
-      }
-      const rect = story.getBoundingClientRect();
-      const scrollable = Math.max(1, story.offsetHeight - window.innerHeight);
-      const progress = Math.min(1, Math.max(0, -rect.top / scrollable));
-
-      const phase = progress >= 0.5 ? "flip" : "diff";
-      if (story.dataset.phase !== phase) {
-        story.dataset.phase = phase;
-      }
-      if (diffLines) {
-        const diffScroll = Math.min(1, progress / 0.5);
-        diffLines.style.setProperty("--diff-y", `${(-diffScroll * 130).toFixed(1)}px`);
-      }
-    };
-
-    const scheduleStory = () => {
-      if (!rafId) rafId = requestAnimationFrame(updateStory);
-    };
-
-    window.addEventListener("scroll", scheduleStory, { passive: true });
-    window.addEventListener("resize", scheduleStory, { passive: true });
-    reducedMotion.addEventListener("change", scheduleStory);
-    updateStory();
-  }
-
-  /* ------------------------------------------------------------------ */
   /* 6. Features: swatch list + one card (ARIA tabs)                     */
   /* ------------------------------------------------------------------ */
   const deck = document.querySelector("[data-deck]");
