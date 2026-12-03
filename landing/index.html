@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>blockswap · Stop reviewing diffs. Flip between versions of your UI, live.</title>
+  <meta name="description" content="blockswap is a dev tool for React and Next.js: keep every version of a UI block, flip the whole site or any single block between V1, V2, V3 from a floating button, and keep the winner. Off in production." />
+  <meta name="theme-color" content="#f2f3f5" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="blockswap · Flip between versions of your UI, live" />
+  <meta property="og:description" content="Keep the old block as V1, add V2 and V3, compare them in the browser instead of reading a diff. Dev tool for React / Next.js. MIT." />
+  <meta property="og:site_name" content="blockswap" />
+  <meta name="twitter:card" content="summary" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%23121316'/%3E%3Cg fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' transform='translate(4 4)'%3E%3Cpath d='m12 3 9 5-9 5-9-5 9-5Z'/%3E%3Cpath d='m3 13 9 5 9-5'/%3E%3C/g%3E%3C/svg%3E" />
+  <link rel="preload" href="fonts/archivo-var-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="styles.css" />
+  <script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-layers" viewBox="0 0 24 24"><path class="layer-top" d="m12 3 9 5-9 5-9-5 9-5Z"/><path class="layer-bottom" d="m3 13 9 5 9-5"/></symbol>
+      <symbol id="i-github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M15 9V6.5A2.5 2.5 0 0 0 12.5 4h-6A2.5 2.5 0 0 0 4 6.5v6A2.5 2.5 0 0 0 6.5 15H9"/></symbol>
+      <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5L8 5.5Z"/></symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-5-5 5 5-5 5"/></symbol>
+    </defs>
+  </svg>
+
+  <header class="site-head">
+    <div class="brand-menu" data-menu data-open="false">
+      <button class="brand" type="button" aria-expanded="false" aria-controls="site-menu" aria-label="blockswap, open the menu">
+        <span class="mark" data-mark><svg><use href="#i-layers"/></svg></span>
+        <span class="wordmark">blockswap</span>
+        <svg class="caret" aria-hidden="true"><use href="#i-chev"/></svg>
+      </button>
+      <nav id="site-menu" class="menu" aria-label="Sections">
+        <ul>
+          <li><a href="#top">Top</a></li>
+          <li><a href="#demo">Demo</a></li>
+          <li><a href="#how">How it works</a></li>
+          <li><a href="#features">Features</a></li>
+          <li><a href="#agents">AI agents</a></li>
+          <li><a href="#limits">Limits</a></li>
+        </ul>
+      </nav>
+    </div>
+    <a class="gh-link" href="https://github.com/Frataque/blockswap"><svg><use href="#i-github"/></svg><span>GitHub</span></a>
+  </header>
+
+  <main id="main">
+    <!-- HERO -->
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <h1 id="hero-title" class="headline">
+        <span class="sr-only">blockswap: stop reviewing diffs. Flip between versions of your UI, live.</span>
+        <span class="swap" data-swap aria-hidden="true">
+          <span class="swap-line is-on" data-v="v1"><span class="ln">Stop reviewing</span> <span class="ln">diffs.</span></span>
+          <span class="swap-line" data-v="v2"><span class="ln">Flip your UI between</span> <span class="ln">versions, live.</span></span>
+          <span class="swap-line" data-v="v3"><span class="ln">Keep every version.</span> <span class="ln">Ship the winner.</span></span>
+        </span>
+      </h1>
+
+      <div class="hero-meta">
+        <div class="swap-ctl" role="group" aria-label="This headline has three versions. Pick one.">
+          <span class="swap-ctl-label">This headline has 3 versions</span>
+          <span class="vchips">
+            <button type="button" class="vchip" data-v="v1" aria-pressed="true">V1</button>
+            <button type="button" class="vchip" data-v="v2" aria-pressed="false">V2</button>
+            <button type="button" class="vchip" data-v="v3" aria-pressed="false">V3</button>
+          </span>
+        </div>
+
+        <p class="lede">blockswap keeps the old and the new version of a block side by side in your React page. Flip the whole site, or any single block, from a floating button. Compare in the browser, keep the winner.</p>
+
+        <div class="actions">
+          <div class="install">
+            <code><span class="prompt" aria-hidden="true">$</span> npm i blockswap</code>
+            <button type="button" class="copy" data-copy="npm i blockswap" aria-label="Copy install command">
+              <svg class="ic-copy"><use href="#i-copy"/></svg><svg class="ic-check"><use href="#i-check"/></svg>
+              <span class="copy-label">Copy</span>
+            </button>
+          </div>
+          <a class="btn btn-ink magnetic" href="https://github.com/Frataque/blockswap"><span class="btn-inner"><svg><use href="#i-github"/></svg>Star it on GitHub</span></a>
+        </div>
+      </div>
+
+      <!-- LIVE DEMO -->
+      <div class="stage" id="demo">
+                <div class="window">
+        <figure class="browser">
+          <div class="browser-bar">
+            <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="url">localhost:3000</span>
+            <span class="tag">Real component, live</span>
+          </div>
+          <div class="browser-view">
+            <iframe src="demo.html" title="Live demo: a sample page running the real blockswap panel. Open it with the round button at the bottom right of the page." data-demo></iframe>
+            <p class="hint" data-hint><span>Click the layers button</span><svg><use href="#i-arrow"/></svg></p>
+          </div>
+          <figcaption class="sr-only">Sample page (Fieldnote is not a real product) with three blocks in three versions each.</figcaption>
+        </figure>
+
+        <div class="strip">
+          <div class="strip-site" role="group" aria-label="Site version of the sample page">
+            <span class="strip-k">Site version</span>
+            <span class="vchips">
+              <button type="button" class="vchip" data-site="v1" aria-pressed="false">V1</button>
+              <button type="button" class="vchip" data-site="v2" aria-pressed="true">V2</button>
+              <button type="button" class="vchip" data-site="v3" aria-pressed="false">V3</button>
+            </span>
+          </div>
+          <p class="strip-read" aria-live="polite" data-readout><span>Hero title <b data-v="v2">V2</b></span><span>Main button <b data-v="v2">V2</b></span><span>Features <b data-v="v2">V2</b></span></p>
+          <button type="button" class="tour-btn" data-tour><svg><use href="#i-play"/></svg><span>Play the tour</span></button>
+        </div>
+      </div>
+      </div>
+    </section>
+
+    <!-- PROBLEM -->
+    <section class="problem" id="problem" aria-labelledby="problem-title" data-story>
+      <div class="problem-sticky">
+        <div class="problem-copy">
+          <h2 id="problem-title">Your agent rewrote the hero. Here is the diff.</h2>
+          <p class="problem-step" data-step="diff">151 lines of red and green. Somewhere in there is a better headline, a new button, a different layout. You can’t see any of it.</p>
+          <p class="problem-step" data-step="flip">Keep both instead. The old block stays as <b class="v v1">V1</b>, the rewrite becomes <b class="v v2">V2</b>, and you flip between them where they actually live: in the browser.</p>
+        </div>
+
+        <div class="problem-visual">
+          <div class="diff" aria-hidden="true">
+            <div class="diff-head"><span>components/Hero.tsx</span><span><b class="add">+87</b> <b class="del">−64</b></span></div>
+            <div class="diff-body"><pre class="diff-lines" data-diff><span class="ctx">  export function Hero() {</span>
+<span class="ctx">    return (</span>
+<span class="del">-     &lt;section className="py-24 text-center"&gt;</span>
+<span class="del">-       &lt;h1 className="text-5xl font-bold"&gt;</span>
+<span class="del">-         The notes app for everyone.</span>
+<span class="del">-       &lt;/h1&gt;</span>
+<span class="add">+     &lt;section className="grid gap-10 pt-32 lg:grid-cols-12"&gt;</span>
+<span class="add">+       &lt;div className="lg:col-span-7"&gt;</span>
+<span class="add">+         &lt;h1 className="font-serif text-6xl tracking-tight"&gt;</span>
+<span class="add">+           Write it down before it’s gone.</span>
+<span class="add">+         &lt;/h1&gt;</span>
+<span class="ctx">          &lt;p className="mt-4 text-lg text-muted"&gt;</span>
+<span class="del">-           Take notes. Find them later.</span>
+<span class="add">+           A quiet place for the thoughts you have</span>
+<span class="add">+           between meetings, on the bus, at 2 am.</span>
+<span class="ctx">          &lt;/p&gt;</span>
+<span class="del">-       &lt;Button variant="ghost"&gt;Learn more&lt;/Button&gt;</span>
+<span class="add">+       &lt;div className="mt-8 flex items-center gap-4"&gt;</span>
+<span class="add">+         &lt;Button size="lg" className="rounded-full"&gt;</span>
+<span class="add">+           Start writing, it’s free</span>
+<span class="add">+         &lt;/Button&gt;</span>
+<span class="add">+         &lt;span className="text-sm"&gt;No account needed&lt;/span&gt;</span>
+<span class="add">+       &lt;/div&gt;</span>
+<span class="add">+     &lt;/div&gt;</span>
+<span class="add">+     &lt;NotePreview className="lg:col-span-5 -rotate-2" /&gt;</span>
+<span class="ctx">      &lt;/section&gt;</span>
+<span class="ctx">    );</span>
+<span class="ctx">  }</span>
+<span class="hunk">@@ -48,31 +71,54 @@ export function Features() {</span>
+<span class="del">-   &lt;ul className="list-disc pl-6"&gt;</span>
+<span class="del">-     {features.map((f) =&gt; &lt;li key={f.id}&gt;{f.title}&lt;/li&gt;)}</span>
+<span class="del">-   &lt;/ul&gt;</span>
+<span class="add">+   &lt;div className="grid gap-4 sm:grid-cols-3"&gt;</span>
+<span class="add">+     {features.map((f) =&gt; (</span>
+<span class="add">+       &lt;Card key={f.id} icon={f.icon}&gt;</span>
+<span class="add">+         &lt;CardTitle&gt;{f.title}&lt;/CardTitle&gt;</span>
+<span class="add">+         &lt;CardBody&gt;{f.body}&lt;/CardBody&gt;</span>
+<span class="add">+       &lt;/Card&gt;</span>
+<span class="add">+     ))}</span>
+<span class="add">+   &lt;/div&gt;</span></pre></div>
+          </div>
+
+          <div class="flip" aria-hidden="true" data-flip>
+            <div class="flip-card" data-v="v1">
+              <span class="flip-head"><b class="v v1">V1</b><span>Original</span></span>
+              <span class="mini mini-1"><b>The notes app for everyone.</b><i>Take notes. Find them later.</i><u>Learn more</u></span>
+            </div>
+            <div class="flip-card" data-v="v2">
+              <span class="flip-head"><b class="v v2">V2</b><span>Agent’s rewrite</span></span>
+              <span class="mini mini-2"><b>Write it down before it’s gone.</b><i>A quiet place for the thoughts you have between meetings.</i><u>Start writing, it’s free</u></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOW -->
+    <section class="how" id="how" aria-labelledby="how-title">
+      <h2 id="how-title">Two components. One habit.</h2>
+      <ol class="steps">
+        <li class="step">
+          <div class="step-text">
+            <span class="step-n" aria-hidden="true">1</span>
+            <h3>Wrap the block</h3>
+            <p>Put every version of a block in <code>&lt;Variants&gt;</code>. <code>initial</code> is what real visitors see. Server or client component, no hooks.</p>
+          </div>
+          <figure class="code">
+            <figcaption>app/page.tsx</figcaption>
+<pre><code><span class="k">import</span> { <span class="c">Variants</span> } <span class="k">from</span> <span class="s">"blockswap"</span>;
+
+&lt;<span class="c">Variants</span>
+  <span class="p">id</span>=<span class="s">"home-title"</span>
+  <span class="p">label</span>=<span class="s">"Home title"</span>
+  <span class="p">initial</span>=<span class="s">"v2"</span>
+  <span class="p">options</span>={[
+    {
+      <span class="p">name</span>: <span class="vt v1">"v1"</span>,
+      <span class="p">label</span>: <span class="s">"V1"</span>,
+      <span class="p">description</span>: <span class="s">"The old headline"</span>,
+      <span class="p">node</span>: &lt;<span class="c">h1</span>&gt;The notes app for everyone.&lt;/<span class="c">h1</span>&gt;,
+    },
+    {
+      <span class="p">name</span>: <span class="vt v2">"v2"</span>,
+      <span class="p">label</span>: <span class="s">"V2"</span>,
+      <span class="p">description</span>: <span class="s">"Says the benefit"</span>,
+      <span class="p">node</span>: &lt;<span class="c">h1</span>&gt;Write it down before it’s gone.&lt;/<span class="c">h1</span>&gt;,
+    },
+  ]}
+/&gt;</code></pre>
+          </figure>
+        </li>
+        <li class="step">
+          <div class="step-text">
+            <span class="step-n" aria-hidden="true">2</span>
+            <h3>Mount the button once</h3>
+            <p>One <code>&lt;Blockswap /&gt;</code> in your root layout. It finds every block on the page and builds the menu. Its own CSS, nothing to add to Tailwind or your theme.</p>
+          </div>
+          <figure class="code">
+            <figcaption>app/layout.tsx</figcaption>
+<pre><code><span class="k">import</span> { <span class="c">Blockswap</span> } <span class="k">from</span> <span class="s">"blockswap"</span>;
+
+<span class="cm">// once, in your root layout</span>
+&lt;<span class="c">Blockswap</span> /&gt;</code></pre>
+          </figure>
+        </li>
+        <li class="step">
+          <div class="step-text">
+            <span class="step-n" aria-hidden="true">3</span>
+            <h3>Flip in the browser</h3>
+            <p>Pick a site version, or click any block to switch just that one. Your choice stays in your browser; nobody else sees it, and nothing changes in the code.</p>
+          </div>
+          <figure class="code code-store">
+            <figcaption>localStorage, after a flip</figcaption>
+<pre><code><span class="cm">// key "blockswap"</span>
+{ <span class="s">"home-title"</span>: <span class="vt v1">"v1"</span>, <span class="s">"cta"</span>: <span class="vt v2">"v2"</span> }</code></pre>
+          </figure>
+        </li>
+      </ol>
+    </section>
+
+    <!-- FEATURES: specimen board -->
+    <section class="deck-sec" id="features" aria-labelledby="deck-title">
+      <div class="deck-intro">
+        <h2 id="deck-title">Small tool. Six things it does well.</h2>
+        <div class="deck-nav">
+          <button type="button" class="round" data-deck-prev aria-label="Previous feature"><svg><use href="#i-arrow"/></svg></button>
+          <button type="button" class="round" data-deck-next aria-label="Next feature"><svg><use href="#i-arrow"/></svg></button>
+        </div>
+      </div>
+      <div class="board">
+        <ul class="swatches" role="tablist" aria-label="Features" aria-orientation="vertical" data-deck>
+          <li role="presentation"><button type="button" role="tab" id="tab-0" aria-controls="spec-0" aria-selected="true" ><span class="sw-dot" aria-hidden="true"></span><span class="sw-name">Site version</span></button></li>
+          <li role="presentation"><button type="button" role="tab" id="tab-1" aria-controls="spec-1" aria-selected="false" tabindex="-1" ><span class="sw-dot" aria-hidden="true"></span><span class="sw-name">Pick on the page</span></button></li>
+          <li role="presentation"><button type="button" role="tab" id="tab-2" aria-controls="spec-2" aria-selected="false" tabindex="-1" ><span class="sw-dot" aria-hidden="true"></span><span class="sw-name">A prompt for the rest</span></button></li>
+          <li role="presentation"><button type="button" role="tab" id="tab-3" aria-controls="spec-3" aria-selected="false" tabindex="-1" ><span class="sw-dot" aria-hidden="true"></span><span class="sw-name">Zero in production</span></button></li>
+          <li role="presentation"><button type="button" role="tab" id="tab-4" aria-controls="spec-4" aria-selected="false" tabindex="-1" ><span class="sw-dot" aria-hidden="true"></span><span class="sw-name">Your browser only</span></button></li>
+          <li role="presentation"><button type="button" role="tab" id="tab-5" aria-controls="spec-5" aria-selected="false" tabindex="-1" ><span class="sw-dot" aria-hidden="true"></span><span class="sw-name">React, nothing else</span></button></li>
+        </ul>
+        <div class="specimen">
+          <article class="spec is-on" role="tabpanel" id="spec-0" aria-labelledby="tab-0" >
+            <h3>Site version</h3>
+            <p>Flip the whole site to V1, V2 or V3 from one menu. A block without that version keeps its current choice.</p>
+            <div class="art art-site" aria-hidden="true">
+              <div class="a-select"><span>Site version</span><b>V2</b><svg class="a-chev"><use href="#i-chev"/></svg></div>
+              <ul class="a-list"><li>V1</li><li class="on">V2<svg><use href="#i-check"/></svg></li><li>V3</li></ul>
+              <p class="a-note">3 of 3 blocks on V2</p>
+            </div>
+          </article>
+          <article class="spec" role="tabpanel" id="spec-1" aria-labelledby="tab-1" >
+            <h3>Pick on the page</h3>
+            <p>Hover the page: dashed outline. Click: it’s selected, with its own version menu.</p>
+            <div class="art art-pick" aria-hidden="true">
+              <span class="p-line p-w60"></span>
+              <span class="p-target"><span class="p-tag">Hero title</span><span class="p-h"></span><span class="p-h p-h2"></span></span>
+              <span class="p-line p-w40"></span>
+              <svg class="p-cursor" viewBox="0 0 24 24"><path d="M5 3.5 19.5 10l-6.3 1.9L11 18.5 5 3.5Z"/></svg>
+            </div>
+          </article>
+          <article class="spec" role="tabpanel" id="spec-2" aria-labelledby="tab-2" >
+            <h3>A prompt for the rest</h3>
+            <p>Click an element that has no versions yet: blockswap writes a ready-made prompt for your AI.</p>
+            <div class="art art-prompt" aria-hidden="true">
+              <code>With blockswap, give this element several versions: keep its current code as v1 and add v2 next to it, following AI-GUIDE.md.<br>Element: div#root &gt; section &gt; h2<br>Text: “Pricing that makes sense”</code>
+              <span class="a-btn">Copy a prompt for your AI</span>
+            </div>
+          </article>
+          <article class="spec" role="tabpanel" id="spec-3" aria-labelledby="tab-3" >
+            <h3>Zero in production</h3>
+            <p>Off by default in production: only the <code>initial</code> version renders. No wrapper, no panel, no extra HTML.</p>
+            <div class="art art-prod" aria-hidden="true">
+              <div class="r"><code>NODE_ENV=development</code><span>every version + the panel</span></div>
+              <div class="r on"><code>NODE_ENV=production</code><span>only <b>initial</b> · 0 extra HTML</span></div>
+            </div>
+          </article>
+          <article class="spec" role="tabpanel" id="spec-4" aria-labelledby="tab-4" >
+            <h3>Your browser only</h3>
+            <p>Choices live in <code>localStorage</code>. Teammates and visitors never see your picks.</p>
+            <div class="art art-store" aria-hidden="true">
+              <code>localStorage.blockswap<br>{ "hero-title": "v1" }</code>
+              <div class="who"><span><b>You</b> see v1</span><span><b>Visitors</b> see the initial version</span></div>
+            </div>
+          </article>
+          <article class="spec" role="tabpanel" id="spec-5" aria-labelledby="tab-5" >
+            <h3>React, nothing else</h3>
+            <p>No dependency besides React. A draggable button: <kbd>⌥⇧L</kbd> locks it, <kbd>⌥⇧V</kbd> hides it.</p>
+            <div class="art art-keys" aria-hidden="true">
+              <div class="r"><span class="keys"><kbd>⌥</kbd><kbd>⇧</kbd><kbd>L</kbd></span><span>Lock the button in place</span></div>
+              <div class="r"><span class="keys"><kbd>⌥</kbd><kbd>⇧</kbd><kbd>V</kbd></span><span>Hide or show it</span></div>
+              <p class="a-note">React 18 or later</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+    <!-- AGENTS -->
+    <section class="agents" id="agents" aria-labelledby="agents-title">
+      <div class="agents-head">
+        <h2 id="agents-title">Made for the day an AI rewrites your front-end.</h2>
+        <p>Hand your coding agent <a href="https://github.com/Frataque/blockswap/blob/main/AI-GUIDE.md"><code>AI-GUIDE.md</code></a>. It keeps the code that existed as V1 and adds its work as V2, V3. You judge in the browser, then say which one stays.</p>
+      </div>
+
+      <div class="agents-grid">
+        <figure class="chat">
+          <figcaption>Illustrative exchange</figcaption>
+          <ol class="chat-list">
+            <li class="msg you"><span class="who">You</span><p>Make the pricing section punchier.</p></li>
+            <li class="msg ai"><span class="who">Agent</span><p>Wrapped <code>PricingSection</code> in <code>&lt;Variants&gt;</code>. <b class="v v1">V1</b> is your current section. <b class="v v2">V2</b> “One plan highlighted, shorter copy”. Flip it from the button, bottom right.</p></li>
+            <li class="msg you"><span class="who">You</span><p>Keep V2.</p></li>
+            <li class="msg ai"><span class="who">Agent</span><p>Done: V1 and the wrapper are gone, <code>PricingSection</code> is the V2 code.</p></li>
+          </ol>
+        </figure>
+
+        <div class="rules">
+          <h3>The rules it follows</h3>
+          <ul class="rule-list">
+            <li><b class="v v1">v1</b> is always the code that existed before the agent.</li>
+            <li>New work goes in <b class="v v2">v2</b>, <b class="v v3">v3</b>… Never renumbered, never edited afterwards.</li>
+            <li>One short <code>description</code> per version, so you can tell them apart in the menu.</li>
+            <li><code>initial</code> stays on what was live unless you asked for the change.</li>
+          </ul>
+          <figure class="code code-paste">
+            <figcaption><span>Paste into CLAUDE.md or AGENTS.md</span>
+              <button type="button" class="copy copy-sm" data-copy-from="#agents-snippet" aria-label="Copy the snippet for CLAUDE.md or AGENTS.md"><svg class="ic-copy"><use href="#i-copy"/></svg><svg class="ic-check"><use href="#i-check"/></svg><span class="copy-label">Copy</span></button>
+            </figcaption>
+<pre><code id="agents-snippet">## Versions with blockswap
+When you change an existing UI block, keep the old one and add yours as a new version with `&lt;Variants&gt;` from "blockswap".
+v1 = the code that existed before; add v2, v3… in order; never edit or renumber existing versions; one-line `description` per version.
+Don't change `initial` on blocks you weren't asked to touch. Details: node_modules/blockswap/AI-GUIDE.md</code></pre>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- LIMITS -->
+    <section class="limits" id="limits" aria-labelledby="limits-title">
+      <h2 id="limits-title">What it is, and what it isn’t yet</h2>
+      <dl class="limit-list">
+        <div><dt>Status</dt><dd>0.1, early. MIT licensed.</dd></div>
+        <div><dt>Works with</dt><dd>React 18 and up. Tested on Next.js 16 (App Router, React 19) and on Vite with React 18, dev and production builds.</dd></div>
+        <div><dt>Not for</dt><dd>Vue, Svelte or plain HTML. The panel is a React component.</dd></div>
+        <div><dt>Where it runs</dt><dd>Development only by default. For a preview deployment, pass <code>enabled</code> yourself on both components.</dd></div>
+        <div><dt>The wrapper</dt><dd>Each version sits in an extra element with <code>display: contents</code>. Selectors like <code>:first-child</code> or <code>space-y-*</code> can see it: wrap the whole container, not one child.</dd></div>
+        <div><dt>Selecting</dt><dd>While “select on page” is on, it intercepts clicks, so your own handlers don’t fire. Turn it off in the panel to use the page.</dd></div>
+      </dl>
+    </section>
+
+    <!-- CTA -->
+    <section class="cta" aria-labelledby="cta-title">
+      <h2 id="cta-title">Your next redesign doesn’t need a diff.</h2>
+      <div class="actions">
+        <div class="install install-on-color">
+          <code><span class="prompt" aria-hidden="true">$</span> npm i blockswap</code>
+          <button type="button" class="copy" data-copy="npm i blockswap" aria-label="Copy install command">
+            <svg class="ic-copy"><use href="#i-copy"/></svg><svg class="ic-check"><use href="#i-check"/></svg>
+            <span class="copy-label">Copy</span>
+          </button>
+        </div>
+        <a class="btn btn-paper magnetic" href="https://github.com/Frataque/blockswap"><span class="btn-inner"><svg><use href="#i-github"/></svg>Read the code on GitHub</span></a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-foot">
+    <a class="brand" href="#top" aria-label="blockswap, back to top"><span class="mark" data-mark><svg><use href="#i-layers"/></svg></span><span class="wordmark">blockswap</span></a>
+    <p>MIT License · <a href="https://github.com/Frataque/blockswap">GitHub</a> · <a href="https://github.com/Frataque/blockswap/blob/main/AI-GUIDE.md">AI-GUIDE.md</a></p>
+    <p class="fine">Set in Archivo and JetBrains Mono (SIL Open Font License). The sample page in the demo is fictional.</p>
+  </footer>
+
+  <script src="main.js" defer></script>
+</body>
+</html>

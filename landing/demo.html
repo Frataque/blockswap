@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Fieldnote · sample page for the blockswap demo</title>
+    <style>
+      *{box-sizing:border-box}
+      html{-webkit-text-size-adjust:100%}
+      body{margin:0;font:16px/1.5 ui-sans-serif,-apple-system,"Segoe UI",system-ui,sans-serif;color:#1d2420;background:#fbfaf7}
+      ::selection{background:#cfe8d9}
+      .page{min-height:100vh;display:flex;flex-direction:column}
+      .nav{display:flex;align-items:center;justify-content:space-between;padding:16px clamp(16px,5vw,40px);border-bottom:1px solid #ebe8e0;background:#fff}
+      .brand{display:flex;align-items:center;gap:8px;font-weight:700;letter-spacing:-.01em}
+      .dot{width:12px;height:12px;border-radius:3px;background:#1f6f4a;transform:rotate(45deg)}
+      .links{display:flex;gap:20px;font-size:14px;color:#5b625e}
+      .hero{padding:clamp(28px,6vw,56px) clamp(16px,5vw,40px) clamp(24px,4vw,40px);max-width:760px}
+      h1{margin:0 0 14px;font-family:ui-serif,Georgia,"Times New Roman",serif;font-weight:600;line-height:1.04;letter-spacing:-.02em}
+      .t1{font-size:clamp(28px,5vw,44px);font-family:ui-sans-serif,-apple-system,system-ui,sans-serif;font-weight:500;color:#3b423e}
+      .t2{font-size:clamp(32px,6vw,54px)}
+      .t3{font-size:clamp(30px,5.6vw,50px)}
+      .t3 em{font-style:italic;color:#1f6f4a}
+      .lede{margin:0 0 22px;font-size:clamp(15px,2vw,18px);color:#5b625e;max-width:46ch}
+      .btn{display:inline-block;padding:11px 20px;border-radius:999px;font-weight:600;font-size:15px}
+      .ghost{border:1px solid #c9c6bd;color:#3b423e}
+      .solid{background:#1f6f4a;color:#fff}
+      .big{padding:14px 26px;font-size:16px;background:#14302a}
+      .cta3{display:inline-flex;align-items:center;gap:14px;flex-wrap:wrap}
+      .cta3 small{font-size:13px;color:#5b625e}
+      .f1{padding:8px clamp(16px,5vw,40px) 40px}
+      .f1 h2{font-size:18px;margin:0 0 8px}
+      .f1 ul{margin:0;padding-left:20px;color:#3b423e}
+      .f1 li{margin:4px 0}
+      .f2{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;padding:8px clamp(16px,5vw,40px) 40px}
+      .card{padding:18px;border:1px solid #ebe8e0;border-radius:14px;background:#fff}
+      .card h3{margin:10px 0 4px;font-size:16px}
+      .card p{margin:0;font-size:14px;color:#5b625e}
+      .ic{display:inline-flex;width:34px;height:34px;align-items:center;justify-content:center;border-radius:10px;background:#e3f1e9;color:#1f6f4a}
+      .ic svg{width:18px;height:18px}
+      .f3{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:24px;align-items:center;margin:0 clamp(16px,5vw,40px) 40px;padding:clamp(20px,4vw,32px);border-radius:20px;background:#14302a;color:#eaf3ee}
+      .note{padding:18px 20px;border-radius:14px;background:#fffdf6;color:#1d2420;box-shadow:0 18px 40px -18px rgba(0,0,0,.55);transform:rotate(-2deg)}
+      .note-date{font-size:12px;color:#8a8f8b}
+      .note p{margin:6px 0 0;font-family:ui-serif,Georgia,serif;font-size:18px;line-height:1.35}
+      mark{background:#ffe58a;padding:0 2px}
+      .f3-copy h2{margin:0 0 6px;font-family:ui-serif,Georgia,serif;font-size:clamp(22px,3vw,28px);line-height:1.1}
+      .f3-copy p{margin:0;color:#b9d3c6}
+      .foot{margin-top:auto;padding:18px clamp(16px,5vw,40px) 80px;font-size:12px;color:#8a8f8b}
+      @media (max-width:520px){.links span:not(:last-child){display:none}}
+
+      /* tour cursor (landing-only, never part of blockswap) */
+      .tour-cursor{position:fixed;left:0;top:0;z-index:2147483600;width:26px;height:26px;margin:-3px 0 0 -5px;pointer-events:none;opacity:0;transition:opacity .25s cubic-bezier(.16,1,.3,1)}
+      .tour-cursor.is-on{opacity:1}
+      .tour-cursor svg{width:26px;height:26px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.3))}
+      .tour-ring{position:absolute;left:0;top:0;width:28px;height:28px;margin:-9px 0 0 -9px;border-radius:50%;border:2px solid #2f5bea;opacity:0;transform:scale(.3)}
+      .tour-cursor.is-press .tour-ring{animation:ring .5s cubic-bezier(.16,1,.3,1)}
+      @keyframes ring{0%{opacity:.9;transform:scale(.3)}100%{opacity:0;transform:scale(1.4)}}
+      @media (prefers-reduced-motion:reduce){.tour-cursor.is-press .tour-ring{animation:none}}
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script src="demo.js"></script>
+  </body>
+</html>
